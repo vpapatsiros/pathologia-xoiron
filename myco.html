@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Μυκοτοξίνες στον χοίρο</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, teaching — a reference card from the Clinic.
+   IDEA: a feed-analysis bench sheet: signs ticked on the left, suspects ranked on the right.
+   PICTURE: the live suspect ranking (bars) beside the sign checklist.
+   COLOUR/TYPE: book navy + clinic red, one hue per toxin; Fira Sans like the textbook.
+   LAYOUT: header band, checker (signs | ranking), filterable table, detail drawer. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#0e1726);--card:light-dark(#ffffff,#16223a);--ink:light-dark(#13294b,#e6edf7);--mut:light-dark(#5a6270,#9fb0c8);--line:light-dark(#d6dde6,#2a3a58);--navy:#143769;--red:#9b1b30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Fira Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.08;text-wrap:balance;margin:0}
+button,input{font:inherit}
+:focus-visible{outline:3px solid #2e86ab;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#fff}
+.top h1{font-size:clamp(30px,4.6vw,48px);font-weight:800}
+.top p{margin:10px 0 0;max-width:70ch;color:#cfe0f2}
+.top .src{font-size:14px;color:#9fc6e0;margin-top:12px}
+</style>
+<header class="band top"><div class="wrap">
+<h1>Μυκοτοξίνες στον χοίρο</h1>
+<p>Επιλέξτε τα κλινικά σημεία που παρατηρείτε στην εκτροφή. Ο πίνακας κατατάσσει τις μυκοτοξίνες που ταιριάζουν καλύτερα. Πατήστε μια μυκοτοξίνη για όργανο-στόχο, ευρήματα νεκροτομής και δείγματα.</p>
+<div class="src">Συνοδευτικό υλικό της Εικόνας 13.1 · Εγχειρίδιο Κλινικής Άσκησης στην Παθολογία και Διαχείριση της Υγείας των Χοίρων · Παθολογική Κλινική, Τμήμα Κτηνιατρικής, Πανεπιστήμιο Θεσσαλίας</div>
+</div></header>
+
+<style>
+.chk{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h2{font-size:22px;margin-bottom:12px}
+.signs{display:flex;flex-wrap:wrap;gap:8px}
+.sg{min-height:44px;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:22px;padding:8px 14px;cursor:pointer;text-align:start}
+.sg[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.tools{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+.rank{display:grid;gap:10px}
+.rk{display:grid;grid-template-columns:64px minmax(0,1fr) 54px;gap:10px;align-items:center;cursor:pointer;background:none;border:0;color:var(--ink);text-align:start;padding:4px 0;min-height:44px}
+.tg{color:#fff;font-weight:800;border-radius:8px;text-align:center;padding:8px 0;font-size:15px}
+.bar{height:16px;background:light-dark(#e8edf3,#22314d);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px;transition:width .35s}
+.rk small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.pc{font-weight:600;text-align:right;white-space:nowrap}
+.hint{color:var(--mut);font-size:14px;margin-top:12px}
+@media(max-width:820px){.chk{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap chk">
+ <div class="panel">
+  <h2>1 · Τι παρατηρείτε;</h2>
+  <div class="signs" id="signs"></div>
+  <div class="tools"><button class="lnk" id="clear">Καθαρισμός επιλογών</button><span class="hint" id="nsel"></span></div>
+ </div>
+ <div class="panel">
+  <h2>2 · Πιθανές μυκοτοξίνες</h2>
+  <div class="rank" id="rank"></div>
+  <p class="hint">Το ποσοστό δείχνει πόσα από τα επιλεγμένα σημεία εξηγεί κάθε τοξίνη. Είναι εκπαιδευτικός οδηγός, όχι διάγνωση: η επιβεβαίωση γίνεται με ανάλυση της τροφής (Κεφ. 13.2), και συχνά συνυπάρχουν περισσότερες τοξίνες.</p>
+ </div>
+</div></section>
+
+<style>
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.fb{min-height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;cursor:pointer}
+.fb[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:600}
+.srch{min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink);width:min(360px,100%)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th{font-size:13px;color:var(--mut);text-align:start;padding:10px 12px;border-bottom:2px solid var(--navy);font-weight:600}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:light-dark(#f2f6fb,#1b2a46)}
+td .tg{display:inline-block;padding:6px 10px}
+td i{color:var(--mut);font-size:14px}
+.org{font-weight:600}
+.empty{padding:18px;color:var(--mut)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2 style="font-size:26px;margin-bottom:12px">Πίνακας μυκοτοξινών</h2>
+ <div class="flt" id="flt"></div>
+ <input class="srch" id="q" type="search" placeholder="Αναζήτηση (π.χ. ήπαρ, έμετος, Fusarium)" aria-label="Αναζήτηση">
+ <div class="scroll" style="margin-top:14px">
+ <table class="stack"><thead><tr><th>Τοξίνη</th><th>Όνομα · μύκητες</th><th>Όργανο-στόχος</th><th>Κύρια κλινικά σημεία</th></tr></thead><tbody id="tb"></tbody></table>
+ </div>
+</div></section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(10,20,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.dlg.on{display:flex}
+.sheet{background:var(--card);color:var(--ink);width:min(820px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:22px clamp(16px,3vw,30px) 28px}
+.sh{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.sh h3{margin:0;font-size:28px;line-height:1.1}
+.x{min-width:44px;min-height:44px;border-radius:22px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-size:20px}
+.kv{display:grid;grid-template-columns:11em minmax(0,1fr);gap:8px 16px;margin-top:16px}
+.kv b{color:var(--mut);font-weight:600}
+@media(max-width:600px){.kv{grid-template-columns:minmax(0,1fr)}.kv b{margin-top:8px}}
+footer{color:var(--mut);font-size:14px}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="sheet">
+ <div class="sh"><h3 id="dt"></h3><button class="x" id="dx" aria-label="Κλείσιμο">✕</button></div>
+ <div class="kv" id="dk"></div>
+</div></div>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+Πηγές: Παπατσίρος Β., Παπακωνσταντίνου Γ., Εγχειρίδιο για τον χοιροτρόφο (ΚΕΔΙΒΙΜ Π.Θ., 2026)· Zimmerman et al., Diseases of Swine, 11th ed. (2019). Η σελίδα δεν δίνει δοσολογίες ή όρια· οι ισχύουσες τιμές-οδηγοί της ΕΕ για τις ζωοτροφές ελέγχονται κάθε φορά στο επίσημο κείμενο.<br>Τα διαδραστικά κουίζ και τα βίντεο του εγχειριδίου: <a href="./" style="color:inherit">vpapatsiros.github.io/pathologia-xoiron</a>
+</div></footer>
+
+<script>
+{
+const SIGNS=[
+ ['feed','Μειωμένη όρεξη – άρνηση τροφής'],['vom','Έμετος'],['grow','Μειωμένη ανάπτυξη – ανομοιομορφία'],
+ ['icter','Ίκτερος'],['haem','Αιμορραγίες – αναιμία'],['immu','Συχνές λοιμώξεις – αποτυχία εμβολιασμών'],
+ ['pu','Πολυουρία – αυξημένη κατανάλωση νερού'],['vulva','Οίδημα – ερυθρότητα αιδοίου'],['prol','Προπτώσεις κόλπου ή ορθού'],
+ ['repro','Ανοιστρία – επιστροφές – μικρές τοκετοομάδες'],['abort','Αποβολές'],['resp','Οξεία δύσπνοια'],
+ ['sud','Αιφνίδιοι θάνατοι'],['oral','Βλάβες στόματος – δέρματος'],['diar','Διάρροια']];
+const T=[
+ {k:'AFB1',n:'Αφλατοξίνη Β1',c:'#B23A48',f:'Aspergillus flavus, A. parasiticus',org:'Ήπαρ · ανοσοποιητικό',g:['liver','immune'],
+  s:['grow','icter','haem','immu','feed'],sig:'Μειωμένη ανάπτυξη, ίκτερος, αιμορραγίες, ανοσοκαταστολή και αποτυχία εμβολιασμών',
+  nec:'Ωχρό ή κιτρινωπό, διογκωμένο ήπαρ· αιμορραγίες· στη χρόνια μορφή ίνωση του ήπατος',
+  src:'Καλαμπόκι, βαμβακόπιτα, αραχιδόπιτα· αποθήκευση σε ζέστη και υγρασία',
+  age:'Νεαροί χοίροι και σύες σε γαλουχία (απέκκριση στο γάλα)',smp:'Τροφή και πρώτες ύλες· ήπαρ για ιστοπαθολογία'},
+ {k:'OTA',n:'Ωχρατοξίνη Α',c:'#D9822B',f:'Aspergillus ochraceus, Penicillium verrucosum',org:'Νεφροί',g:['kidney','immune'],
+  s:['pu','grow','immu','feed'],sig:'Πολυουρία–πολυδιψία, μειωμένη ανάπτυξη· νεφροπάθεια στο σφαγείο',
+  nec:'Διογκωμένοι, ωχροί νεφροί με ανώμαλη επιφάνεια (νεφροπάθεια)· ευρήματα συχνά στο σφαγείο',
+  src:'Σιτηρά αποθηκευμένα σε ψυχρότερες, υγρές συνθήκες',
+  age:'Χοίροι ανάπτυξης και πάχυνσης',smp:'Τροφή· νεφροί για ιστοπαθολογία'},
+ {k:'DON',n:'Δεοξυνιβαλενόλη (βομιτοξίνη)',c:'#2E86AB',f:'Fusarium graminearum, F. culmorum',org:'Πεπτικό · ανοσοποιητικό',g:['gut','immune'],
+  s:['feed','vom','grow','immu','diar'],sig:'Άρνηση τροφής, έμετος, μειωμένη ανάπτυξη, βλάβες του βλεννογόνου',
+  nec:'Χωρίς ειδικά ευρήματα· ερεθισμός του βλεννογόνου του στομάχου και του εντέρου',
+  src:'Σιτάρι, κριθάρι, καλαμπόκι· συνήθως μαζί με ζεαραλενόνη',
+  age:'Ο χοίρος είναι το πιο ευαίσθητο είδος· όλες οι ηλικίες',smp:'Τροφή από την ταΐστρα και το σιλό'},
+ {k:'ZEN',n:'Ζεαραλενόνη',c:'#6B4C9A',f:'Fusarium graminearum, F. culmorum',org:'Αναπαραγωγικό',g:['repro'],
+  s:['vulva','prol','repro','abort'],sig:'Οίδημα και ερυθρότητα αιδοίου σε νεαρά θηλυκά, προπτώσεις κόλπου και ορθού, ανοιστρία, ψευδοκυοφορία, μικρότερες τοκετοομάδες',
+  nec:'Διόγκωση αιδοίου και μήτρας, ωοθηκικές αλλοιώσεις, διόγκωση μαστών',
+  src:'Καλαμπόκι και σιτηρά· συχνά μαζί με DON',
+  age:'Προεφηβικές νεαρές σύες, σύες, νεογέννητα θηλυκά (μέσω του γάλακτος)',smp:'Τροφή· σε υποψία, και ούρα για ανάλυση μεταβολιτών'},
+ {k:'FUM',n:'Φουμονισίνες (FB1)',c:'#3A7D44',f:'Fusarium verticillioides, F. proliferatum',org:'Πνεύμονας · ήπαρ',g:['lung','liver'],
+  s:['resp','sud','icter','grow'],sig:'Πνευμονικό οίδημα (PPE): οξεία δύσπνοια, αιφνίδιος θάνατος· ηπατικές βλάβες',
+  nec:'Πνευμονικό οίδημα και υδροθώρακας με κιτρινωπό υγρό· ηπατικές αλλοιώσεις',
+  src:'Καλαμπόκι',
+  age:'Χοίροι ανάπτυξης και πάχυνσης, σύες',smp:'Τροφή (καλαμπόκι)· πνεύμονας και ήπαρ για ιστοπαθολογία'},
+ {k:'T-2',n:'Τοξίνες T-2 / HT-2',c:'#5A6270',f:'Fusarium sporotrichioides, F. langsethiae',org:'Δέρμα–βλεννογόνοι · μυελός',g:['skin','immune'],
+  s:['oral','feed','immu','haem','vom'],sig:'Βλάβες στόματος και δέρματος, άρνηση τροφής, ανοσοκαταστολή',
+  nec:'Νεκρωτικές βλάβες του στοματικού βλεννογόνου· αιμορραγίες του γαστρεντερικού',
+  src:'Βρώμη, κριθάρι, σιτάρι',
+  age:'Όλες οι ηλικίες',smp:'Τροφή και πρώτες ύλες'}];
+const ORG=[['all','Όλα'],['liver','Ήπαρ'],['kidney','Νεφροί'],['gut','Πεπτικό'],['repro','Αναπαραγωγικό'],['lung','Πνεύμονας'],['skin','Δέρμα'],['immune','Ανοσοποιητικό']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sel=new Set(),org='all',q='';
+try{const a=JSON.parse(localStorage.getItem('myco-sel')||'[]');a.forEach(x=>sel.add(x))}catch(e){}
+const $=id=>document.getElementById(id);
+function drawSigns(){
+ $('signs').innerHTML=SIGNS.map(([k,l])=>`<button class="sg" data-k="${k}" aria-pressed="${sel.has(k)}">${esc(l)}</button>`).join('');
+ $('nsel').textContent=sel.size?`${sel.size} επιλεγμένα σημεία`:'';
+}
+function drawRank(){
+ const n=sel.size;
+ const r=T.map(t=>{const m=t.s.filter(x=>sel.has(x));return{t,m,p:n?Math.round(100*m.length/n):0}}).sort((a,b)=>b.p-a.p||b.m.length-a.m.length);
+ $('rank').innerHTML=r.map(({t,m,p})=>`<button class="rk" data-k="${t.k}"><span class="tg" style="background:${t.c}">${t.k}</span><span><span class="bar"><i style="width:${p}%;background:${t.c}"></i></span><small>${n?(m.length?esc(m.map(x=>SIGNS.find(s=>s[0]===x)[1]).join(' · ')):'κανένα από τα επιλεγμένα σημεία'):esc(t.org)}</small></span><span class="pc">${n?p+'%':''}</span></button>`).join('');
+ try{localStorage.setItem('myco-sel',JSON.stringify([...sel]))}catch(e){}
+}
+function drawTable(){
+ const ql=q.trim().toLowerCase();
+ const rows=T.filter(t=>(org==='all'||t.g.includes(org))&&(!ql||[t.k,t.n,t.f,t.org,t.sig,t.nec,t.src].join(' ').toLowerCase().includes(ql)));
+ $('tb').innerHTML=rows.length?rows.map(t=>`<tr data-k="${t.k}" tabindex="0"><td><span class="tg" style="background:${t.c}">${t.k}</span></td><td><b>${esc(t.n)}</b><br><i>${esc(t.f)}</i></td><td class="org" style="color:${t.c}">${esc(t.org)}</td><td>${esc(t.sig)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Καμία μυκοτοξίνη δεν ταιριάζει στο φίλτρο.</td></tr>';
+ $('flt').innerHTML=ORG.map(([k,l])=>`<button class="fb" data-o="${k}" aria-pressed="${org===k}">${esc(l)}</button>`).join('');
+}
+function open(k){
+ const t=T.find(x=>x.k===k); if(!t)return;
+ $('dt').innerHTML=`<span class="tg" style="background:${t.c};padding:4px 10px;margin-right:10px">${t.k}</span>${esc(t.n)}`;
+ const kv=[['Κύριοι μύκητες',t.f],['Πηγή στην τροφή',t.src],['Όργανο-στόχος',t.org],['Κλινικά σημεία',t.sig],['Νεκροτομή',t.nec],['Πιο ευαίσθητοι',t.age],['Δείγματα',t.smp]];
+ $('dk').innerHTML=kv.map(([a,b])=>`<b>${esc(a)}</b><span>${esc(b)}</span>`).join('');
+ $('dlg').classList.add('on'); $('dx').focus();
+}
+const close=()=>$('dlg').classList.remove('on');
+$('signs').addEventListener('click',e=>{const b=e.target.closest('.sg');if(!b)return;const k=b.dataset.k;sel.has(k)?sel.delete(k):sel.add(k);drawSigns();drawRank()});
+$('clear').addEventListener('click',()=>{sel.clear();drawSigns();drawRank()});
+$('rank').addEventListener('click',e=>{const b=e.target.closest('.rk');if(b)open(b.dataset.k)});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('.fb');if(b){org=b.dataset.o;drawTable()}});
+$('q').addEventListener('input',e=>{q=e.target.value;drawTable()});
+$('tb').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if(r)open(r.dataset.k)});
+$('tb').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('tr[data-k]');if(r)open(r.dataset.k)}});
+$('dx').addEventListener('click',close);
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+drawSigns();drawRank();drawTable();
+}
+</script>
+</body>
+</html>
